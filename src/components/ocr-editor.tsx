@@ -8,7 +8,7 @@ import {Input} from "@/components/ui/input";
 import {Label} from "@/components/ui/label";
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow,} from "@/components/ui/table";
 import {addReport, Indicator, Report} from "@/lib/db";
-import {STANDARD_INDICATORS} from "@/lib/indicators";
+import {checkAbnormal, CODE_TO_REF_RANGE, STANDARD_INDICATORS} from "@/lib/indicators";
 
 interface Props {
   initialReport: Partial<Report> & { indicators: Indicator[] };
@@ -28,6 +28,12 @@ export default function OcrEditor({ initialReport, imageBase64, onSaved, onCance
   const updateIndicator = (index: number, key: keyof Indicator, value: any) => {
     const next = [...(report.indicators || [])];
     next[index] = { ...next[index], [key]: value };
+    // auto recalculate isAbnormal when value or referenceRange changes
+    if (key === "value" || key === "referenceRange") {
+      const val = key === "value" ? (parseFloat(value) || 0) : next[index].value;
+      const ref = key === "referenceRange" ? value : next[index].referenceRange;
+      next[index].isAbnormal = checkAbnormal(val, ref);
+    }
     setReport((prev) => ({ ...prev, indicators: next }));
   };
 
@@ -48,7 +54,16 @@ export default function OcrEditor({ initialReport, imageBase64, onSaved, onCance
     const meta = STANDARD_INDICATORS.find((i) => i.code === code);
     if (!meta) return;
     const next = [...(report.indicators || [])];
-    next[index] = { ...next[index], code: meta.code, name: meta.name, unit: meta.unit };
+    const refRange = next[index].referenceRange || CODE_TO_REF_RANGE[code] || "";
+    const value = next[index].value ?? 0;
+    next[index] = {
+      ...next[index],
+      code: meta.code,
+      name: meta.name,
+      unit: meta.unit,
+      referenceRange: refRange,
+      isAbnormal: checkAbnormal(value, refRange),
+    };
     setReport((prev) => ({ ...prev, indicators: next }));
   };
 

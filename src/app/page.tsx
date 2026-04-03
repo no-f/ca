@@ -6,7 +6,7 @@ import {usePathname} from "next/navigation";
 import {Activity, ArrowDown, ArrowUp, FileText, Minus, TrendingUp, Upload,} from "lucide-react";
 import {CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,} from "recharts";
 import {getAllReports, Report} from "@/lib/db";
-import {CODE_TO_NAME, CODE_TO_UNIT} from "@/lib/indicators";
+import {checkAbnormal, CODE_TO_NAME, CODE_TO_REF_RANGE, CODE_TO_UNIT} from "@/lib/indicators";
 
 const TREND_CODES = ["NEUT#", "PLT", "HGB"];
 const TREND_COLORS: Record<string, string> = {
@@ -122,7 +122,11 @@ export default function Home() {
                   <tbody>
                     {TABLE_CODES.map((code) => {
                       const ind = latest.indicators.find((i) => i.code === code);
-                      const abnormal = ind?.isAbnormal;
+                      const refRange = ind?.referenceRange || CODE_TO_REF_RANGE[code] || "-";
+                      const abnormal =
+                        typeof ind?.isAbnormal === "boolean"
+                          ? ind.isAbnormal
+                          : checkAbnormal(ind?.value ?? 0, refRange as string);
                       return (
                         <tr key={code} className="border-t border-slate-100 last:border-b-0">
                           <td className="px-5 py-3.5 text-slate-700">
@@ -142,7 +146,7 @@ export default function Home() {
                             {formatDiff(code)}
                           </td>
                           <td className="px-5 py-3.5 text-right text-slate-500">
-                            {ind?.referenceRange || "-"}
+                            {refRange}
                           </td>
                         </tr>
                       );

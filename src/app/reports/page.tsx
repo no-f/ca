@@ -5,6 +5,7 @@ import {useRouter} from "next/navigation";
 import {AlertCircle, ArrowLeft, Building2, Calendar, Download, Loader2, Trash2, Upload} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {deleteReport, exportToJSON, getAllReports, importFromJSON, Report} from "@/lib/db";
+import {checkAbnormal, CODE_TO_REF_RANGE} from "@/lib/indicators";
 
 export default function ReportsPage() {
   const router = useRouter();
@@ -91,7 +92,11 @@ export default function ReportsPage() {
         ) : (
           <div className="grid gap-4">
             {reports.map((r) => {
-              const abnormalCount = r.indicators.filter((i) => i.isAbnormal).length;
+              const abnormalCount = r.indicators.filter((i) => {
+                if (typeof i.isAbnormal === "boolean") return i.isAbnormal;
+                const ref = i.referenceRange || CODE_TO_REF_RANGE[i.code] || "";
+                return checkAbnormal(i.value, ref);
+              }).length;
               return (
                 <div key={r.id} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
                   <div className="flex items-start justify-between">

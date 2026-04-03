@@ -1,4 +1,5 @@
 import {Indicator} from "./db";
+import {checkAbnormal, CODE_TO_REF_RANGE} from "./indicators";
 
 export interface ParsedReport {
   hospitalName: string;
@@ -111,11 +112,23 @@ export async function recognizeReport(imageBase64: string): Promise<ParsedReport
 
   try {
     const parsed = JSON.parse(jsonText) as ParsedReport;
-    // normalize
-    parsed.indicators = (parsed.indicators || []).map((ind) => ({
-      ...ind,
-      value: typeof ind.value === "string" ? parseFloat(ind.value) : ind.value,
-    }));
+    // normalize and auto-fill missing referenceRange / isAbnormal
+    parsed.indicators = (parsed.indicators || []).map((ind) => {
+      const value = typeof ind.value === "string" ? parseFloat(ind.value) : ind.value;
+      const refRange = ind.referenceRange && ind.referenceRange.trim() !== ""
+        ? ind.referenceRange
+        : CODE_TO_REF_RANGE[ind.code] || "";
+      const isAbnormal =
+        typeof ind.isAbnormal === "boolean"
+          ? ind.isAbnormal
+          : checkAbnormal(value, refRange);
+      return {
+        ...ind,
+        value,
+        referenceRange: refRange,
+        isAbnormal,
+      };
+    });
     return parsed;
   } catch (e) {
     throw new Error(`解析 JSON 失败: ${jsonText.slice(0, 200)}`);

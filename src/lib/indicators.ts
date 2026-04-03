@@ -39,3 +39,71 @@ export const CODE_TO_NAME: Record<string, string> = Object.fromEntries(
 export const CODE_TO_UNIT: Record<string, string> = Object.fromEntries(
   STANDARD_INDICATORS.map((i) => [i.code, i.unit])
 );
+
+// 成人通用参考范围（作为 OCR 缺失时的 fallback，不同医院略有差异）
+export const CODE_TO_REF_RANGE: Record<string, string> = {
+  WBC: "3.5-9.5",
+  "NEUT%": "40.0-75.0",
+  "LYMPH%": "20.0-50.0",
+  "MONO%": "3.0-10.0",
+  "EOS%": "0.4-8.0",
+  "BASO%": "0.0-1.0",
+  "NEUT#": "1.8-6.3",
+  "LYMPH#": "1.1-3.2",
+  "MONO#": "0.1-0.6",
+  "EOS#": "0.02-0.52",
+  "BASO#": "0.00-0.06",
+  RBC: "4.3-5.8",
+  HGB: "130-175",
+  HCT: "40.0-50.0",
+  MCV: "82.0-100.0",
+  MCH: "27.0-34.0",
+  MCHC: "316-354",
+  "RDW-CV": "11.0-16.0",
+  "RDW-SD": "34.0-47.0",
+  PLT: "125-350",
+  MPV: "9.0-13.0",
+  PDW: "9.0-17.0",
+  PCT: "0.1-0.28",
+  "P-LCR": "17.5-42.50",
+};
+
+// 自动判断指标是否异常（支持 >= 和 <= 两种形式如 ">=4" 或者 "阴性"）
+export function checkAbnormal(value: number, referenceRange: string): boolean {
+  if (!referenceRange || referenceRange.trim() === "") return false;
+  const r = referenceRange.replace(/\s/g, "");
+
+  // 范围格式: a-b 或 a~b 或 a—b
+  const rangeMatch = r.match(/^([0-9.]+)[-~—]+([0-9.]+)$/);
+  if (rangeMatch) {
+    const lower = parseFloat(rangeMatch[1]);
+    const upper = parseFloat(rangeMatch[2]);
+    return value < lower || value > upper;
+  }
+
+  // <= x
+  const lteMatch = r.match(/^<=?([0-9.]+)$/);
+  if (lteMatch) {
+    return value > parseFloat(lteMatch[1]);
+  }
+
+  // >= x
+  const gteMatch = r.match(/^>=?([0-9.]+)$/);
+  if (gteMatch) {
+    return value < parseFloat(gteMatch[1]);
+  }
+
+  // < x
+  const ltMatch = r.match(/^<([0-9.]+)$/);
+  if (ltMatch) {
+    return value >= parseFloat(ltMatch[1]);
+  }
+
+  // > x
+  const gtMatch = r.match(/^>([0-9.]+)$/);
+  if (gtMatch) {
+    return value <= parseFloat(gtMatch[1]);
+  }
+
+  return false;
+}
