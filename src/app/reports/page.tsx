@@ -6,12 +6,15 @@ import {AlertCircle, ArrowLeft, Building2, Calendar, Download, Loader2, Trash2, 
 import {Button} from "@/components/ui/button";
 import {deleteReport, exportToJSON, getAllReports, importFromJSON, Report} from "@/lib/db";
 import {checkAbnormal, CODE_TO_REF_RANGE} from "@/lib/indicators";
+import BottomNav from "@/components/bottom-nav";
 
 export default function ReportsPage() {
   const router = useRouter();
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
   const [importing, setImporting] = useState(false);
+  const [viewImage, setViewImage] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(1);
 
   const load = async () => {
     const all = await getAllReports();
@@ -132,7 +135,12 @@ export default function ReportsPage() {
 
                   {r.imageUrl && (
                     <div className="mt-4 rounded-xl overflow-hidden border border-slate-100">
-                      <img src={r.imageUrl} alt="report" className="w-full max-h-40 object-cover bg-slate-100" />
+                      <img 
+                        src={r.imageUrl} 
+                        alt="report" 
+                        className="w-full max-h-40 object-cover bg-slate-100 cursor-pointer hover:opacity-90 transition-opacity"
+                        onClick={() => setViewImage(r.imageUrl!)}
+                      />
                     </div>
                   )}
                 </div>
@@ -141,6 +149,49 @@ export default function ReportsPage() {
           </div>
         )}
       </main>
+
+      {/* Image Viewer Modal */}
+      {viewImage && (
+        <div 
+          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+          onClick={() => { setViewImage(null); setZoom(1); }}
+        >
+          <div 
+            className="relative max-w-full max-h-full flex flex-col items-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img 
+              src={viewImage} 
+              alt="report full" 
+              className="max-w-[90vw] max-h-[80vh] object-contain rounded-lg transition-transform"
+              style={{ transform: `scale(${zoom})` }}
+            />
+            <div className="flex items-center gap-4 mt-4">
+              <button 
+                className="w-10 h-10 bg-white/90 rounded-full flex items-center justify-center text-slate-700 hover:bg-white"
+                onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
+              >
+                −
+              </button>
+              <span className="text-white text-sm min-w-[60px] text-center">{Math.round(zoom * 100)}%</span>
+              <button 
+                className="w-10 h-10 bg-white/90 rounded-full flex items-center justify-center text-slate-700 hover:bg-white"
+                onClick={() => setZoom((z) => Math.min(3, z + 0.25))}
+              >
+                +
+              </button>
+              <button 
+                className="w-10 h-10 bg-white/90 rounded-full flex items-center justify-center text-slate-700 hover:bg-white ml-2"
+                onClick={() => { setViewImage(null); setZoom(1); }}
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <BottomNav />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import {Button} from "@/components/ui/button";
 import {recognizeReport} from "@/lib/bailian";
 import {Report} from "@/lib/db";
 import OcrEditor from "@/components/ocr-editor";
+import BottomNav from "@/components/bottom-nav";
 
 export default function UploadPage() {
   const router = useRouter();
@@ -113,6 +114,8 @@ export default function UploadPage() {
           />
         )}
       </main>
+
+      <BottomNav />
     </div>
   );
 }

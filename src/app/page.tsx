@@ -3,10 +3,11 @@
 import {useEffect, useMemo, useState} from "react";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-import {Activity, ArrowDown, ArrowUp, FileText, Minus, TrendingUp, Upload,} from "lucide-react";
+import {Activity, ArrowDown, ArrowUp, Minus, TrendingUp, Upload,} from "lucide-react";
 import {CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,} from "recharts";
 import {getAllReports, Report} from "@/lib/db";
 import {checkAbnormal, CODE_TO_NAME, CODE_TO_REF_RANGE, CODE_TO_UNIT, getMyelosuppressionGrade} from "@/lib/indicators";
+import BottomNav from "@/components/bottom-nav";
 
 const TREND_CODES = ["NEUT#", "PLT", "HGB"];
 const TREND_COLORS: Record<string, string> = {
@@ -18,15 +19,10 @@ const TABLE_CODES = ["NEUT#", "WBC", "PLT", "HGB", "NEUT%"];
 
 export default function Home() {
   const pathname = usePathname();
-  const [activeTab, setActiveTab] = useState(pathname || "/");
   const [latest, setLatest] = useState<Report | null>(null);
   const [previous, setPrevious] = useState<Report | null>(null);
   const [allReports, setAllReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    setActiveTab(pathname || "/");
-  }, [pathname]);
 
   useEffect(() => {
     getAllReports().then((reports) => {
@@ -245,64 +241,9 @@ export default function Home() {
             </Link>
           </div>
         ) : null}
-
-        {/* 快捷入口 */}
-        <div className="grid grid-cols-2 gap-4">
-          <Link
-            href="/reports"
-            className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow transition"
-          >
-            <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mb-3">
-              <FileText className="w-5 h-5" />
-            </div>
-            <div className="font-medium text-slate-900">历史报告</div>
-            <div className="text-sm text-slate-500 mt-1">查看已上传的报告</div>
-          </Link>
-
-          <Link
-            href="/trend"
-            className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow transition"
-          >
-            <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mb-3">
-              <TrendingUp className="w-5 h-5" />
-            </div>
-            <div className="font-medium text-slate-900">指标趋势</div>
-            <div className="text-sm text-slate-500 mt-1">观察指标变化曲线</div>
-          </Link>
-        </div>
       </main>
 
-      <nav className="sticky bottom-0 bg-white border-t border-slate-200 safe-area-pb">
-        <div className="flex items-center justify-around max-w-3xl mx-auto">
-          <Link
-            href="/"
-            className={`flex flex-col items-center py-3 px-4 text-xs ${
-              activeTab === "/" ? "text-indigo-600" : "text-slate-500"
-            }`}
-          >
-            <Upload className="w-5 h-5 mb-1" />
-            首页
-          </Link>
-          <Link
-            href="/reports"
-            className={`flex flex-col items-center py-3 px-4 text-xs ${
-              activeTab === "/reports" ? "text-indigo-600" : "text-slate-500"
-            }`}
-          >
-            <FileText className="w-5 h-5 mb-1" />
-            报告
-          </Link>
-          <Link
-            href="/trend"
-            className={`flex flex-col items-center py-3 px-4 text-xs ${
-              activeTab === "/trend" ? "text-indigo-600" : "text-slate-500"
-            }`}
-          >
-            <TrendingUp className="w-5 h-5 mb-1" />
-            趋势
-          </Link>
-        </div>
-      </nav>
+      <BottomNav />
     </div>
   );
 }

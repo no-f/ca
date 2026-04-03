@@ -14,6 +14,7 @@ import {
 import {getAllReports, Report} from "@/lib/db";
 import {STANDARD_INDICATORS} from "@/lib/indicators";
 import IndicatorChart from "@/components/indicator-chart";
+import BottomNav from "@/components/bottom-nav";
 
 const COLORS = ["#6366f1", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4", "#f97316", "#ec4899"];
 
@@ -146,6 +147,8 @@ export default function TrendPage() {
           </>
         )}
       </main>
+
+      <BottomNav />
     </div>
   );
 }
