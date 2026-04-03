@@ -107,3 +107,49 @@ export function checkAbnormal(value: number, referenceRange: string): boolean {
 
   return false;
 }
+
+// 骨髓抑制分级 (CTCAE v5.0 简化版)
+// 返回 { grade: 0-4, label: "0级/正常" | "I级/轻度" | ... }
+export function getMyelosuppressionGrade(
+  neutValue: number,
+  pltValue: number,
+  hgbValue: number
+): { grade: number; label: string; color: string } {
+  // 中性粒细胞分级
+  let neutGrade = 0;
+  if (neutValue >= 2.0) neutGrade = 0;
+  else if (neutValue >= 1.5) neutGrade = 1;
+  else if (neutValue >= 1.0) neutGrade = 2;
+  else if (neutValue >= 0.5) neutGrade = 3;
+  else neutGrade = 4;
+
+  // 血小板分级
+  let pltGrade = 0;
+  if (pltValue >= 100) pltGrade = 0;
+  else if (pltValue >= 75) pltGrade = 1;
+  else if (pltValue >= 50) pltGrade = 2;
+  else if (pltValue >= 25) pltGrade = 3;
+  else pltGrade = 4;
+
+  // 血红蛋白分级
+  let hgbGrade = 0;
+  if (hgbValue >= 110) hgbGrade = 0;
+  else if (hgbValue >= 95) hgbGrade = 1;
+  else if (hgbValue >= 80) hgbGrade = 2;
+  else if (hgbValue >= 65) hgbGrade = 3;
+  else hgbGrade = 4;
+
+  // 取最严重的
+  const grade = Math.max(neutGrade, pltGrade, hgbGrade);
+
+  const labels = ["0级 (正常)", "I级 (轻度)", "II级 (中度)", "III级 (重度)", "IV级 (极重度)"];
+  const colors = [
+    "text-emerald-600 bg-emerald-50",
+    "text-blue-600 bg-blue-50",
+    "text-amber-600 bg-amber-50",
+    "text-orange-600 bg-orange-50",
+    "text-rose-600 bg-rose-50",
+  ];
+
+  return { grade, label: labels[grade], color: colors[grade] };
+}

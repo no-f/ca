@@ -6,7 +6,7 @@ import {usePathname} from "next/navigation";
 import {Activity, ArrowDown, ArrowUp, FileText, Minus, TrendingUp, Upload,} from "lucide-react";
 import {CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,} from "recharts";
 import {getAllReports, Report} from "@/lib/db";
-import {checkAbnormal, CODE_TO_NAME, CODE_TO_REF_RANGE, CODE_TO_UNIT} from "@/lib/indicators";
+import {checkAbnormal, CODE_TO_NAME, CODE_TO_REF_RANGE, CODE_TO_UNIT, getMyelosuppressionGrade} from "@/lib/indicators";
 
 const TREND_CODES = ["NEUT#", "PLT", "HGB"];
 const TREND_COLORS: Record<string, string> = {
@@ -63,7 +63,7 @@ export default function Home() {
       .map((r) => {
         const row: { date: string; dayLabel: string; [key: string]: string | number } = {
           date: r.testDate,
-          dayLabel: `D${allReports.indexOf(r) + 1}`,
+          dayLabel: r.testDate.slice(5), // 2026-03-20 -> 03-20
         };
         for (const ind of r.indicators) {
           row[ind.code] = ind.value;
@@ -88,6 +88,15 @@ export default function Home() {
     );
   };
 
+  // 计算最新报告的骨髓抑制分级
+  const myelosuppression = useMemo(() => {
+    if (!latest) return null;
+    const neut = latest.indicators.find((i) => i.code === "NEUT#")?.value ?? 0;
+    const plt = latest.indicators.find((i) => i.code === "PLT")?.value ?? 0;
+    const hgb = latest.indicators.find((i) => i.code === "HGB")?.value ?? 0;
+    return getMyelosuppressionGrade(neut, plt, hgb);
+  }, [latest]);
+
   return (
     <div className="flex flex-col min-h-screen">
       <header className="sticky top-0 z-10 bg-white border-b border-slate-200 px-4 py-3">
@@ -104,8 +113,15 @@ export default function Home() {
                   <Activity className="w-4 h-4 text-indigo-600" />
                   化疗监测血常规指标 (BLOOD COUNT MONITORING)
                 </div>
-                <div className="text-xs text-slate-500">
-                  采样时间: {latest.testDate || "-"}
+                <div className="flex items-center gap-2">
+                  <div className="text-xs text-slate-500">
+                    采样时间: {latest.testDate || "-"}
+                  </div>
+                  {myelosuppression && (
+                    <div className={`text-xs px-2 py-0.5 rounded-full ${myelosuppression.color}`}>
+                      骨髓抑制 {myelosuppression.label}
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="overflow-x-auto">
