@@ -97,7 +97,7 @@ export default function UserProfile({ user: propUser, onUpdate }: Props) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger>
-        <button className="flex items-center gap-2 p-1 rounded-full hover:bg-slate-100 transition">
+        <div className="flex items-center gap-2 p-1 rounded-full hover:bg-slate-100 transition">
           <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center overflow-hidden">
             {user.avatar ? (
               <img src={user.avatar} alt="avatar" className="w-full h-full object-cover" />
@@ -105,7 +105,7 @@ export default function UserProfile({ user: propUser, onUpdate }: Props) {
               <User className="w-5 h-5" />
             )}
           </div>
-        </button>
+        </div>
       </DialogTrigger>
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>

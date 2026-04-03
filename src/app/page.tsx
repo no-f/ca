@@ -167,7 +167,7 @@ export default function Home() {
               <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
                 <div className="flex items-center gap-2 text-slate-900 font-semibold">
                   <Activity className="w-4 h-4 text-indigo-600" />
-                  化疗监测血常规指标 (BLOOD COUNT MONITORING)
+                  化疗监测血常规指标
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="text-xs text-slate-500">
@@ -255,7 +255,7 @@ export default function Home() {
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2 text-slate-900 font-semibold">
                     <TrendingUp className="w-4 h-4 text-indigo-600" />
-                    骨髓抑制关联趋势分析 (ANC, PLT, HGB)
+                    骨髓抑制关联趋势分析
                   </div>
                   <div className="flex items-center gap-4 text-xs">
                     {TREND_CODES.map((code) => (
