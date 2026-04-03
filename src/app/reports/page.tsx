@@ -4,7 +4,7 @@ import {useEffect, useState} from "react";
 import {useRouter} from "next/navigation";
 import {AlertCircle, ArrowLeft, Building2, Calendar, Download, Loader2, RotateCw, Trash2, Upload} from "lucide-react";
 import {Button} from "@/components/ui/button";
-import {deleteReport, exportToJSON, getAllReports, importFromJSON, Report} from "@/lib/db";
+import {deleteReport, exportToJSON, getAllReports, getAuthSession, importFromJSON, Report} from "@/lib/db";
 import {checkAbnormal, CODE_TO_REF_RANGE} from "@/lib/indicators";
 import BottomNav from "@/components/bottom-nav";
 
@@ -24,8 +24,13 @@ export default function ReportsPage() {
   };
 
   useEffect(() => {
+    const session = getAuthSession();
+    if (!session) {
+      router.replace("/login");
+      return;
+    }
     load();
-  }, []);
+  }, [router]);
 
   const onDelete = async (id: string) => {
     if (!confirm("确定删除这份报告吗？")) return;

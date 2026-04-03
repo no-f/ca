@@ -1,11 +1,11 @@
 "use client";
 
-import {useCallback, useState} from "react";
+import {useCallback, useEffect, useState} from "react";
 import {useRouter} from "next/navigation";
 import {ArrowLeft, Loader2, Upload} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {recognizeReport} from "@/lib/bailian";
-import {Report} from "@/lib/db";
+import {getAuthSession, Report} from "@/lib/db";
 import OcrEditor from "@/components/ocr-editor";
 import BottomNav from "@/components/bottom-nav";
 
@@ -15,6 +15,13 @@ export default function UploadPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<Partial<Report> & { indicators: any[] } | null>(null);
+
+  useEffect(() => {
+    const session = getAuthSession();
+    if (!session) {
+      router.replace("/login");
+    }
+  }, [router]);
 
   const onDrop = useCallback(async (acceptedFiles: FileList | null) => {
     const file = acceptedFiles?.[0];

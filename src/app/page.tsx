@@ -2,12 +2,19 @@
 
 import {useEffect, useMemo, useState} from "react";
 import Link from "next/link";
-import {usePathname} from "next/navigation";
+import {useRouter} from "next/navigation";
 import {Activity, ArrowDown, ArrowUp, Minus, TrendingUp, Upload,} from "lucide-react";
 import {CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,} from "recharts";
-import {getAllReports, Report} from "@/lib/db";
-import {checkAbnormal, CODE_TO_NAME, CODE_TO_REF_RANGE, CODE_TO_UNIT, getMyelosuppressionGrade} from "@/lib/indicators";
+import {getAllReports, getAuthSession, getUser, Report, User} from "@/lib/db";
+import {
+  checkAbnormal,
+  CODE_TO_NAME,
+  CODE_TO_REF_RANGE,
+  CODE_TO_UNIT,
+  getMyelosuppressionGrade,
+} from "@/lib/indicators";
 import BottomNav from "@/components/bottom-nav";
+import UserProfile from "@/components/user-profile";
 
 const TREND_CODES = ["NEUT#", "PLT", "HGB"];
 const TREND_COLORS: Record<string, string> = {
@@ -18,13 +25,23 @@ const TREND_COLORS: Record<string, string> = {
 const TABLE_CODES = ["NEUT#", "WBC", "PLT", "HGB", "NEUT%"];
 
 export default function Home() {
-  const pathname = usePathname();
+  const router = useRouter();
   const [latest, setLatest] = useState<Report | null>(null);
   const [previous, setPrevious] = useState<Report | null>(null);
   const [allReports, setAllReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
+    // Check auth
+    const session = getAuthSession();
+    if (!session) {
+      router.replace("/login");
+      return;
+    }
+    // Load user
+    getUser(session.id).then((u) => setUser(u || null));
+    // Load reports
     getAllReports().then((reports) => {
       const sorted = reports.sort(
         (a, b) => new Date(a.testDate).getTime() - new Date(b.testDate).getTime()
@@ -36,7 +53,7 @@ export default function Home() {
       }
       setLoading(false);
     });
-  }, []);
+  }, [router]);
 
   const diffs = useMemo(() => {
     const map: Record<string, number | null> = {};
@@ -57,7 +74,11 @@ export default function Home() {
     return allReports
       .filter((r) => r.testDate)
       .map((r) => {
-        const row: { date: string; dayLabel: string; [key: string]: string | number } = {
+        const row: {
+          date: string;
+          dayLabel: string;
+          [key: string]: string | number;
+        } = {
           date: r.testDate,
           dayLabel: r.testDate.slice(5), // 2026-03-20 -> 03-20
         };
@@ -73,7 +94,8 @@ export default function Home() {
     if (diff == null) return <span className="text-slate-300">-</span>;
     const isUp = diff > 0;
     const isDown = diff < 0;
-    const color = diff > 0 ? "text-emerald-600" : diff < 0 ? "text-rose-600" : "text-slate-400";
+    const color =
+      diff > 0 ? "text-emerald-600" : diff < 0 ? "text-rose-600" : "text-slate-400";
     return (
       <span className={`inline-flex items-center gap-1 ${color}`}>
         {isUp && <ArrowUp className="w-3 h-3" />}
@@ -93,10 +115,48 @@ export default function Home() {
     return getMyelosuppressionGrade(neut, plt, hgb);
   }, [latest]);
 
+  if (!user && loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col min-h-screen">
+      {/* User Info Header */}
+      <div className="bg-white border-b border-slate-200 px-4 py-3">
+        <div className="max-w-3xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <UserProfile user={user} onUpdate={setUser} />
+            <div className="flex flex-col">
+              <span className="text-sm font-medium text-slate-900">
+                {user?.username || "用户"}
+              </span>
+              <div className="flex items-center gap-2 text-xs text-slate-500">
+                {user?.age && <span>{user.age}</span>}
+                {user?.gender && <span>{user.gender}</span>}
+                {user?.scheme && (
+                  <span className="text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">
+                    {user.scheme}
+                  </span>
+                )}
+                {user?.stage && (
+                  <span className="text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded">
+                    {user.stage}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <header className="sticky top-0 z-10 bg-white border-b border-slate-200 px-4 py-3">
-        <h1 className="text-lg font-semibold text-slate-900">ca化疗血常规追踪</h1>
+        <h1 className="text-lg font-semibold text-slate-900">
+          ca化疗血常规追踪
+        </h1>
       </header>
 
       <main className="flex-1 px-4 py-6 max-w-3xl mx-auto w-full space-y-6">
@@ -114,7 +174,9 @@ export default function Home() {
                     采样时间: {latest.testDate || "-"}
                   </div>
                   {myelosuppression && (
-                    <div className={`text-xs px-2 py-0.5 rounded-full ${myelosuppression.color}`}>
+                    <div
+                      className={`text-xs px-2 py-0.5 rounded-full ${myelosuppression.color}`}
+                    >
                       骨髓抑制 {myelosuppression.label}
                     </div>
                   )}
@@ -124,23 +186,42 @@ export default function Home() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-slate-50 text-slate-500">
-                      <th className="text-left font-medium px-5 py-3">监测项目</th>
-                      <th className="text-right font-medium px-4 py-3">当前结果</th>
+                      <th className="text-left font-medium px-5 py-3">
+                        监测项目
+                      </th>
+                      <th className="text-right font-medium px-4 py-3">
+                        当前结果
+                      </th>
                       <th className="text-left font-medium px-4 py-3">单位</th>
-                      <th className="text-right font-medium px-4 py-3">较上次</th>
-                      <th className="text-right font-medium px-5 py-3">参考范围</th>
+                      <th className="text-right font-medium px-4 py-3">
+                        较上次
+                      </th>
+                      <th className="text-right font-medium px-5 py-3">
+                        参考范围
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     {TABLE_CODES.map((code) => {
-                      const ind = latest.indicators.find((i) => i.code === code);
-                      const refRange = ind?.referenceRange || CODE_TO_REF_RANGE[code] || "-";
+                      const ind = latest.indicators.find(
+                        (i) => i.code === code
+                      );
+                      const refRange =
+                        ind?.referenceRange ||
+                        CODE_TO_REF_RANGE[code] ||
+                        "-";
                       const abnormal =
                         typeof ind?.isAbnormal === "boolean"
                           ? ind.isAbnormal
-                          : checkAbnormal(ind?.value ?? 0, refRange as string);
+                          : checkAbnormal(
+                              ind?.value ?? 0,
+                              refRange as string
+                            );
                       return (
-                        <tr key={code} className="border-t border-slate-100 last:border-b-0">
+                        <tr
+                          key={code}
+                          className="border-t border-slate-100 last:border-b-0"
+                        >
                           <td className="px-5 py-3.5 text-slate-700">
                             {CODE_TO_NAME[code] || code} ({code})
                           </td>
@@ -192,14 +273,20 @@ export default function Home() {
                 </div>
                 <div className="h-64 w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={chartData} margin={{ top: 8, right: 16, left: -10, bottom: 8 }}>
+                    <LineChart
+                      data={chartData}
+                      margin={{ top: 8, right: 16, left: -10, bottom: 8 }}
+                    >
                       <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                       <XAxis
                         dataKey="dayLabel"
                         tick={{ fontSize: 12, fill: "#64748b" }}
                         stroke="#cbd5e1"
                       />
-                      <YAxis tick={{ fontSize: 12, fill: "#64748b" }} stroke="#cbd5e1" />
+                      <YAxis
+                        tick={{ fontSize: 12, fill: "#64748b" }}
+                        stroke="#cbd5e1"
+                      />
                       <Tooltip
                         contentStyle={{
                           backgroundColor: "rgba(255,255,255,0.98)",
@@ -208,7 +295,10 @@ export default function Home() {
                           fontSize: 12,
                         }}
                         labelStyle={{ color: "#0f172a", fontWeight: 600 }}
-                        formatter={(value: any, name: any) => [Number(value).toFixed(2), name]}
+                        formatter={(value: any, name: any) => [
+                          Number(value).toFixed(2),
+                          name,
+                        ]}
                       />
                       {TREND_CODES.map((code) => (
                         <Line
@@ -231,7 +321,9 @@ export default function Home() {
         ) : !loading ? (
           <div className="bg-gradient-to-br from-indigo-500 to-violet-600 rounded-2xl p-6 text-white shadow-lg">
             <h2 className="text-xl font-semibold mb-2">上传化疗后血常规</h2>
-            <p className="text-indigo-100 mb-4">拍照上传血常规检查单，自动提取关键指标，追踪化疗后骨髓抑制恢复情况</p>
+            <p className="text-indigo-100 mb-4">
+              拍照上传血常规检查单，自动提取关键指标，追踪化疗后骨髓抑制恢复情况
+            </p>
             <Link
               href="/upload"
               className="inline-flex items-center justify-center rounded-xl bg-white text-indigo-600 px-4 py-2.5 font-medium shadow-sm hover:bg-indigo-50 transition"

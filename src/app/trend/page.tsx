@@ -11,7 +11,7 @@ import {
     DropdownMenuContent,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {getAllReports, Report} from "@/lib/db";
+import {getAllReports, getAuthSession, Report} from "@/lib/db";
 import {STANDARD_INDICATORS} from "@/lib/indicators";
 import IndicatorChart from "@/components/indicator-chart";
 import BottomNav from "@/components/bottom-nav";
@@ -25,11 +25,16 @@ export default function TrendPage() {
   const [selectedCodes, setSelectedCodes] = useState<string[]>(["WBC", "NEUT#", "HGB", "PLT"]);
 
   useEffect(() => {
+    const session = getAuthSession();
+    if (!session) {
+      router.replace("/login");
+      return;
+    }
     getAllReports().then((all) => {
       setReports(all.reverse());
       setLoading(false);
     });
-  }, []);
+  }, [router]);
 
   const chartData = useMemo(() => {
     return reports
@@ -89,11 +94,9 @@ export default function TrendPage() {
             <div className="bg-white rounded-xl border border-slate-200 p-4">
               <Label className="text-sm font-medium text-slate-700 mb-2 block">选择要查看的指标</Label>
               <DropdownMenu>
-                <DropdownMenuTrigger>
-                  <Button variant="outline" className="w-full justify-between">
-                    已选择 {selectedCodes.length} 项指标
-                    <ChevronDown className="w-4 h-4 ml-2" />
-                  </Button>
+                <DropdownMenuTrigger className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 hover:bg-slate-50">
+                  已选择 {selectedCodes.length} 项指标
+                  <ChevronDown className="w-4 h-4 ml-2" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="w-64 max-h-80 overflow-auto">
                   {STANDARD_INDICATORS.map((ind) => (
