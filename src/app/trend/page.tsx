@@ -120,10 +120,10 @@ export default function TrendPage() {
                     <tr className="border-b border-slate-200">
                       <th className="text-left py-2 pr-4 text-slate-600 font-medium">日期</th>
                       {selectedIndicators.map((ind) => (
-                        <th key={ind.code} className="text-left py-2 pr-4 text-slate-600 font-medium">
+                        <th key={ind.code} className="text-left py-2 pr-4 text-slate-600 font-medium whitespace-nowrap">
                           <span className="inline-flex items-center gap-2">
                             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: ind.color }} />
-                            {ind.code}
+                            {ind.code} ({ind.name})
                           </span>
                         </th>
                       ))}
