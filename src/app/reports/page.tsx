@@ -2,7 +2,7 @@
 
 import {useEffect, useState} from "react";
 import {useRouter} from "next/navigation";
-import {AlertCircle, ArrowLeft, Building2, Calendar, Download, Loader2, Trash2, Upload} from "lucide-react";
+import {AlertCircle, ArrowLeft, Building2, Calendar, Download, Loader2, RotateCw, Trash2, Upload} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {deleteReport, exportToJSON, getAllReports, importFromJSON, Report} from "@/lib/db";
 import {checkAbnormal, CODE_TO_REF_RANGE} from "@/lib/indicators";
@@ -15,6 +15,7 @@ export default function ReportsPage() {
   const [importing, setImporting] = useState(false);
   const [viewImage, setViewImage] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
+  const [rotation, setRotation] = useState(0);
 
   const load = async () => {
     const all = await getAllReports();
@@ -154,7 +155,7 @@ export default function ReportsPage() {
       {viewImage && (
         <div 
           className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
-          onClick={() => { setViewImage(null); setZoom(1); }}
+          onClick={() => { setViewImage(null); setZoom(1); setRotation(0); }}
         >
           <div 
             className="relative max-w-full max-h-full flex flex-col items-center"
@@ -164,9 +165,15 @@ export default function ReportsPage() {
               src={viewImage} 
               alt="report full" 
               className="max-w-[90vw] max-h-[80vh] object-contain rounded-lg transition-transform"
-              style={{ transform: `scale(${zoom})` }}
+              style={{ transform: `scale(${zoom}) rotate(${rotation}deg)` }}
             />
             <div className="flex items-center gap-4 mt-4">
+              <button 
+                className="w-10 h-10 bg-white/90 rounded-full flex items-center justify-center text-slate-700 hover:bg-white"
+                onClick={() => setRotation((r) => (r - 90) % 360)}
+              >
+                <RotateCw className="w-5 h-5" />
+              </button>
               <button 
                 className="w-10 h-10 bg-white/90 rounded-full flex items-center justify-center text-slate-700 hover:bg-white"
                 onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
@@ -182,7 +189,7 @@ export default function ReportsPage() {
               </button>
               <button 
                 className="w-10 h-10 bg-white/90 rounded-full flex items-center justify-center text-slate-700 hover:bg-white ml-2"
-                onClick={() => { setViewImage(null); setZoom(1); }}
+                onClick={() => { setViewImage(null); setZoom(1); setRotation(0); }}
               >
                 ✕
               </button>
