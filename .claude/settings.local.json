@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__zai-mcp-server__analyze_image",
+      "Bash(npx shadcn@latest:*)",
+      "Bash(npx create-next-app@latest:*)"
+    ]
+  }
+}
