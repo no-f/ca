@@ -65,6 +65,12 @@ export async function getReport(id: string): Promise<Report | undefined> {
   return db.get("reports", id);
 }
 
+export async function getLatestReport(): Promise<Report | undefined> {
+  const db = await getDB();
+  const all = await db.getAllFromIndex("reports", "by-date");
+  return all[all.length - 1];
+}
+
 export function exportToJSON(reports: Report[]): string {
   return JSON.stringify(reports, null, 2);
 }

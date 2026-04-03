@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "血常规报告追踪",
-  description: "上传血常规报告，追踪指标变化趋势",
+  title: "ca化疗血常规追踪",
+  description: "上传化疗后血常规报告，追踪白细胞、中性粒细胞、血红蛋白、血小板等关键指标变化",
 };
 
 export const viewport: Viewport = {

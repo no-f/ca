@@ -1,31 +1,221 @@
 "use client";
 
-import {useEffect, useState} from "react";
+import {useEffect, useMemo, useState} from "react";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-import {FileText, TrendingUp, Upload} from "lucide-react";
+import {Activity, ArrowDown, ArrowUp, FileText, Minus, TrendingUp, Upload,} from "lucide-react";
+import {CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,} from "recharts";
+import {getAllReports, Report} from "@/lib/db";
+import {CODE_TO_NAME, CODE_TO_UNIT} from "@/lib/indicators";
+
+const TREND_CODES = ["NEUT#", "PLT", "HGB"];
+const TREND_COLORS: Record<string, string> = {
+  "NEUT#": "#ef4444",
+  PLT: "#f59e0b",
+  HGB: "#3b82f6",
+};
+const TABLE_CODES = ["NEUT#", "WBC", "PLT", "HGB", "NEUT%"];
 
 export default function Home() {
   const pathname = usePathname();
   const [activeTab, setActiveTab] = useState(pathname || "/");
+  const [latest, setLatest] = useState<Report | null>(null);
+  const [previous, setPrevious] = useState<Report | null>(null);
+  const [allReports, setAllReports] = useState<Report[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setActiveTab(pathname || "/");
   }, [pathname]);
 
-  const isActive = (path: string) => activeTab === path;
+  useEffect(() => {
+    getAllReports().then((reports) => {
+      const sorted = reports.sort(
+        (a, b) => new Date(a.testDate).getTime() - new Date(b.testDate).getTime()
+      );
+      setAllReports(sorted);
+      if (sorted.length) {
+        setLatest(sorted[sorted.length - 1]);
+        if (sorted.length > 1) setPrevious(sorted[sorted.length - 2]);
+      }
+      setLoading(false);
+    });
+  }, []);
+
+  const diffs = useMemo(() => {
+    const map: Record<string, number | null> = {};
+    if (!latest || !previous) return map;
+    for (const code of TABLE_CODES) {
+      const cur = latest.indicators.find((i) => i.code === code);
+      const prev = previous.indicators.find((i) => i.code === code);
+      if (cur && prev) {
+        map[code] = cur.value - prev.value;
+      } else {
+        map[code] = null;
+      }
+    }
+    return map;
+  }, [latest, previous]);
+
+  const chartData = useMemo(() => {
+    return allReports
+      .filter((r) => r.testDate)
+      .map((r) => {
+        const row: { date: string; dayLabel: string; [key: string]: string | number } = {
+          date: r.testDate,
+          dayLabel: `D${allReports.indexOf(r) + 1}`,
+        };
+        for (const ind of r.indicators) {
+          row[ind.code] = ind.value;
+        }
+        return row;
+      });
+  }, [allReports]);
+
+  const formatDiff = (code: string) => {
+    const diff = diffs[code];
+    if (diff == null) return <span className="text-slate-300">-</span>;
+    const isUp = diff > 0;
+    const isDown = diff < 0;
+    const color = diff > 0 ? "text-emerald-600" : diff < 0 ? "text-rose-600" : "text-slate-400";
+    return (
+      <span className={`inline-flex items-center gap-1 ${color}`}>
+        {isUp && <ArrowUp className="w-3 h-3" />}
+        {isDown && <ArrowDown className="w-3 h-3" />}
+        {!isUp && !isDown && <Minus className="w-3 h-3" />}
+        {Math.abs(diff).toFixed(2)}
+      </span>
+    );
+  };
 
   return (
     <div className="flex flex-col min-h-screen">
       <header className="sticky top-0 z-10 bg-white border-b border-slate-200 px-4 py-3">
-        <h1 className="text-lg font-semibold text-slate-900">血常规报告追踪</h1>
+        <h1 className="text-lg font-semibold text-slate-900">ca化疗血常规追踪</h1>
       </header>
 
-      <main className="flex-1 px-4 py-6 max-w-3xl mx-auto w-full">
-        <div className="grid gap-6">
+      <main className="flex-1 px-4 py-6 max-w-3xl mx-auto w-full space-y-6">
+        {!loading && latest ? (
+          <>
+            {/* 最新指标卡片 */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+                <div className="flex items-center gap-2 text-slate-900 font-semibold">
+                  <Activity className="w-4 h-4 text-indigo-600" />
+                  化疗监测血常规指标 (BLOOD COUNT MONITORING)
+                </div>
+                <div className="text-xs text-slate-500">
+                  采样时间: {latest.testDate || "-"}
+                </div>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-slate-50 text-slate-500">
+                      <th className="text-left font-medium px-5 py-3">监测项目</th>
+                      <th className="text-right font-medium px-4 py-3">当前结果</th>
+                      <th className="text-left font-medium px-4 py-3">单位</th>
+                      <th className="text-right font-medium px-4 py-3">较上次</th>
+                      <th className="text-right font-medium px-5 py-3">参考范围</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {TABLE_CODES.map((code) => {
+                      const ind = latest.indicators.find((i) => i.code === code);
+                      const abnormal = ind?.isAbnormal;
+                      return (
+                        <tr key={code} className="border-t border-slate-100 last:border-b-0">
+                          <td className="px-5 py-3.5 text-slate-700">
+                            {CODE_TO_NAME[code] || code} ({code})
+                          </td>
+                          <td
+                            className={`px-4 py-3.5 text-right font-semibold ${
+                              abnormal ? "text-rose-600" : "text-slate-900"
+                            }`}
+                          >
+                            {ind ? ind.value.toFixed(2) : "-"}
+                          </td>
+                          <td className="px-4 py-3.5 text-left text-slate-500">
+                            {ind?.unit || CODE_TO_UNIT[code] || ""}
+                          </td>
+                          <td className="px-4 py-3.5 text-right">
+                            {formatDiff(code)}
+                          </td>
+                          <td className="px-5 py-3.5 text-right text-slate-500">
+                            {ind?.referenceRange || "-"}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* 骨髓抑制关联趋势分析 */}
+            {allReports.length >= 2 && (
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2 text-slate-900 font-semibold">
+                    <TrendingUp className="w-4 h-4 text-indigo-600" />
+                    骨髓抑制关联趋势分析 (ANC, PLT, HGB)
+                  </div>
+                  <div className="flex items-center gap-4 text-xs">
+                    {TREND_CODES.map((code) => (
+                      <div key={code} className="flex items-center gap-1.5">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full"
+                          style={{ backgroundColor: TREND_COLORS[code] }}
+                        />
+                        <span className="text-slate-600">
+                          {code} ({CODE_TO_UNIT[code] || ""})
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={chartData} margin={{ top: 8, right: 16, left: -10, bottom: 8 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <XAxis
+                        dataKey="dayLabel"
+                        tick={{ fontSize: 12, fill: "#64748b" }}
+                        stroke="#cbd5e1"
+                      />
+                      <YAxis tick={{ fontSize: 12, fill: "#64748b" }} stroke="#cbd5e1" />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "rgba(255,255,255,0.98)",
+                          borderColor: "#e2e8f0",
+                          borderRadius: 8,
+                          fontSize: 12,
+                        }}
+                        labelStyle={{ color: "#0f172a", fontWeight: 600 }}
+                        formatter={(value: any, name: any) => [Number(value).toFixed(2), name]}
+                      />
+                      {TREND_CODES.map((code) => (
+                        <Line
+                          key={code}
+                          type="monotone"
+                          dataKey={code}
+                          name={`${code} ${CODE_TO_UNIT[code] || ""}`}
+                          stroke={TREND_COLORS[code]}
+                          strokeWidth={3}
+                          dot={{ r: 3, fill: TREND_COLORS[code], strokeWidth: 0 }}
+                          activeDot={{ r: 5 }}
+                        />
+                      ))}
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            )}
+          </>
+        ) : !loading ? (
           <div className="bg-gradient-to-br from-indigo-500 to-violet-600 rounded-2xl p-6 text-white shadow-lg">
-            <h2 className="text-xl font-semibold mb-2">上传报告</h2>
-            <p className="text-indigo-100 mb-4">拍照或上传血常规检查单，自动提取关键指标</p>
+            <h2 className="text-xl font-semibold mb-2">上传化疗后血常规</h2>
+            <p className="text-indigo-100 mb-4">拍照上传血常规检查单，自动提取关键指标，追踪化疗后骨髓抑制恢复情况</p>
             <Link
               href="/upload"
               className="inline-flex items-center justify-center rounded-xl bg-white text-indigo-600 px-4 py-2.5 font-medium shadow-sm hover:bg-indigo-50 transition"
@@ -34,30 +224,31 @@ export default function Home() {
               立即上传
             </Link>
           </div>
+        ) : null}
 
-          <div className="grid grid-cols-2 gap-4">
-            <Link
-              href="/reports"
-              className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow transition"
-            >
-              <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mb-3">
-                <FileText className="w-5 h-5" />
-              </div>
-              <div className="font-medium text-slate-900">历史报告</div>
-              <div className="text-sm text-slate-500 mt-1">查看已上传的报告</div>
-            </Link>
+        {/* 快捷入口 */}
+        <div className="grid grid-cols-2 gap-4">
+          <Link
+            href="/reports"
+            className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow transition"
+          >
+            <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mb-3">
+              <FileText className="w-5 h-5" />
+            </div>
+            <div className="font-medium text-slate-900">历史报告</div>
+            <div className="text-sm text-slate-500 mt-1">查看已上传的报告</div>
+          </Link>
 
-            <Link
-              href="/trend"
-              className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow transition"
-            >
-              <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mb-3">
-                <TrendingUp className="w-5 h-5" />
-              </div>
-              <div className="font-medium text-slate-900">指标趋势</div>
-              <div className="text-sm text-slate-500 mt-1">观察指标变化曲线</div>
-            </Link>
-          </div>
+          <Link
+            href="/trend"
+            className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow transition"
+          >
+            <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mb-3">
+              <TrendingUp className="w-5 h-5" />
+            </div>
+            <div className="font-medium text-slate-900">指标趋势</div>
+            <div className="text-sm text-slate-500 mt-1">观察指标变化曲线</div>
+          </Link>
         </div>
       </main>
 
@@ -66,7 +257,7 @@ export default function Home() {
           <Link
             href="/"
             className={`flex flex-col items-center py-3 px-4 text-xs ${
-              isActive("/") ? "text-indigo-600" : "text-slate-500"
+              activeTab === "/" ? "text-indigo-600" : "text-slate-500"
             }`}
           >
             <Upload className="w-5 h-5 mb-1" />
@@ -75,7 +266,7 @@ export default function Home() {
           <Link
             href="/reports"
             className={`flex flex-col items-center py-3 px-4 text-xs ${
-              isActive("/reports") ? "text-indigo-600" : "text-slate-500"
+              activeTab === "/reports" ? "text-indigo-600" : "text-slate-500"
             }`}
           >
             <FileText className="w-5 h-5 mb-1" />
@@ -84,7 +275,7 @@ export default function Home() {
           <Link
             href="/trend"
             className={`flex flex-col items-center py-3 px-4 text-xs ${
-              isActive("/trend") ? "text-indigo-600" : "text-slate-500"
+              activeTab === "/trend" ? "text-indigo-600" : "text-slate-500"
             }`}
           >
             <TrendingUp className="w-5 h-5 mb-1" />

@@ -12,7 +12,7 @@ export interface ParsedReport {
 const API_KEY = process.env.NEXT_PUBLIC_BAILIAN_API_KEY || "";
 const ENDPOINT = "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions";
 
-const SYSTEM_PROMPT = `你是一位医学检验数据提取专家。请从用户上传的血常规检查报告图片中提取结构化信息，只返回 JSON，不要任何解释、markdown 代码块或额外文字。
+const SYSTEM_PROMPT = `你是一位肿瘤科医生助手，专门处理ca化疗后的血常规检验报告。请从用户上传的血常规检查报告图片中提取结构化信息，重点关注骨髓抑制相关指标（白细胞、中性粒细胞、血红蛋白、血小板）。只返回 JSON，不要任何解释、markdown 代码块或额外文字。
 
 JSON 格式：
 {
@@ -26,6 +26,14 @@ JSON 格式：
   ]
 }
 
+**化疗后重点关注指标（请优先准确提取）：**
+1. **WBC** - 白细胞计数：骨髓抑制最敏感指标，化疗后常显著下降
+2. **NEUT% / NEUT#** - 中性粒细胞：感染风险关键，绝对值<1.5为II度抑制，<0.5为IV度抑制
+3. **HGB** - 血红蛋白：贫血指标，化疗后常见下降
+4. **PLT** - 血小板计数：出血风险，<50需警惕
+5. **LYMPH% / LYMPH#** - 淋巴细胞：免疫功能参考
+6. **RBC** - 红细胞计数：贫血辅助判断
+
 指标 code 请尽可能使用以下标准简写（如果报告中有英文简写则直接用，没有则按常识映射）：
 - WBC: 白细胞计数
 - NEUT%: 中性粒细胞百分率
@@ -33,7 +41,7 @@ JSON 格式：
 - MONO%: 单核细胞百分率
 - EOS%: 嗜酸性粒细胞百分率
 - BASO%: 嗜碱性粒细胞百分率
-- NEUT#: 中性粒细胞绝对值
+- NEUT#: 中性粒细胞绝对值（化疗后最重要，请务必提取）
 - LYMPH#: 淋巴细胞绝对值
 - MONO#: 单核细胞绝对值
 - EOS#: 嗜酸性粒细胞绝对值
@@ -58,6 +66,7 @@ JSON 格式：
 - isAbnormal 根据报告上的高低箭头或异常标记判断（↑↓或标注异常则 true，否则 false）。
 - 报告日期格式统一为 YYYY-MM-DD。
 - 如果某项信息确实无法识别，使用空字符串或合理默认值。
+- 化疗后血常规请特别关注中性粒细胞绝对值（NEUT#），这是判断是否需打升白针的关键。
 `;
 
 export async function recognizeReport(imageBase64: string): Promise<ParsedReport> {

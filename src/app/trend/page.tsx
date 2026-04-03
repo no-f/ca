@@ -21,7 +21,7 @@ export default function TrendPage() {
   const router = useRouter();
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedCodes, setSelectedCodes] = useState<string[]>(["WBC", "HGB", "PLT"]);
+  const [selectedCodes, setSelectedCodes] = useState<string[]>(["WBC", "NEUT#", "HGB", "PLT"]);
 
   useEffect(() => {
     getAllReports().then((all) => {
