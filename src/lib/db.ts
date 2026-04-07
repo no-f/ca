@@ -7,6 +7,7 @@ export interface Indicator {
   unit: string;
   referenceRange: string;
   isAbnormal?: boolean;
+  needsCheck?: boolean; // OCR 标记为需要人工核对
 }
 
 export interface Report {
