@@ -54,10 +54,6 @@ export default function UserProfile({ user: propUser, onUpdate }: Props) {
     setPasswordError("");
     setPasswordSuccess(false);
     if (!user) return;
-    if (currentPassword !== user.password) {
-      setPasswordError("当前密码错误");
-      return;
-    }
     if (newPassword.length < 6) {
       setPasswordError("新密码至少6位");
       return;
@@ -66,12 +62,15 @@ export default function UserProfile({ user: propUser, onUpdate }: Props) {
       setPasswordError("两次输入的新密码不一致");
       return;
     }
-    await changePassword(user.id, newPassword);
-    setUser({ ...user, password: newPassword });
-    setPasswordSuccess(true);
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
+    try {
+      await changePassword(user.id, newPassword);
+      setPasswordSuccess(true);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (e: any) {
+      setPasswordError(e.message || "修改失败");
+    }
   };
 
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
